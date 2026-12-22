@@ -2616,17 +2616,37 @@ function openUpdateHistoryModal() {
       if (Array.isArray(entry.details) && entry.details.length > 0) {
         detailsHtml = `
           <div class="mt-2.5 space-y-2 pt-2 border-t border-slate-100">
-            ${entry.details.map(d => `
-              <div class="bg-slate-50 rounded p-2.5 border border-slate-200/70">
-                <div class="font-bold text-slate-800 text-xs mb-1.5 flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
-                  <span>${escapeHtml(d.category)}</span>
+            ${entry.details.map(d => {
+              const cat = d.category || '';
+              const isAddedCat = cat.includes('新規追加');
+              const isDeletedCat = cat.includes('登録削除') || cat.includes('削除');
+              const boxClass = isAddedCat
+                ? 'bg-emerald-50/70 border-emerald-200/80'
+                : isDeletedCat
+                ? 'bg-rose-50/70 border-rose-200/80'
+                : 'bg-slate-50 border-slate-200/70';
+              const dotClass = isAddedCat
+                ? 'bg-emerald-600'
+                : isDeletedCat
+                ? 'bg-rose-600'
+                : 'bg-blue-600';
+              const titleClass = isAddedCat
+                ? 'text-emerald-900'
+                : isDeletedCat
+                ? 'text-rose-900'
+                : 'text-slate-800';
+              return `
+              <div class="rounded p-2.5 border ${boxClass}">
+                <div class="font-bold ${titleClass} text-xs mb-1.5 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotClass} inline-block"></span>
+                  <span>${escapeHtml(cat)}</span>
                 </div>
                 <ul class="list-disc list-inside space-y-1 text-slate-600 text-xs">
                   ${(d.items || []).map(it => `<li class="leading-relaxed">${escapeHtml(it)}</li>`).join('')}
                 </ul>
               </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         `;
       } else {
@@ -2634,11 +2654,15 @@ function openUpdateHistoryModal() {
           ? `<div class="mt-2 bg-emerald-50 border border-emerald-200 rounded p-2 text-xs">
                <span class="font-bold text-emerald-800">新規追加商品:</span> ${entry.added.map(a => escapeHtml(a.name || a)).join('、')}
              </div>` : '';
+        const deletedHtml = (entry.deleted && entry.deleted.length > 0)
+          ? `<div class="mt-2 bg-rose-50 border border-rose-200 rounded p-2 text-xs">
+               <span class="font-bold text-rose-800">登録削除商品:</span> ${entry.deleted.map(d => escapeHtml(d.name || d)).join('、')}
+             </div>` : '';
         const updatedHtml = (entry.updated && entry.updated.length > 0)
           ? `<div class="mt-2 bg-blue-50 border border-blue-200 rounded p-2 text-xs">
                <span class="font-bold text-blue-800">情報改訂商品:</span> ${entry.updated.map(u => escapeHtml(u.name || u)).join('、')}
              </div>` : '';
-        detailsHtml = addedHtml + updatedHtml;
+        detailsHtml = addedHtml + deletedHtml + updatedHtml;
       }
 
       return `
