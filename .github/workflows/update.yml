@@ -5,10 +5,16 @@ on:
     # 毎日 日本時間 午前3:00 (UTC 18:00) に実行
     - cron: '0 18 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '実行モード (rotation: 本日の曜日 / all: 全社一括)'
+        required: false
+        default: 'rotation'
 
 jobs:
   update-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       contents: write
     
@@ -29,7 +35,11 @@ jobs:
       - name: Run scraper
         run: |
           cd scripts
-          node update-data.js
+          if [ "${{ github.event.inputs.mode }}" = "all" ]; then
+            node update-data.js --all
+          else
+            node update-data.js
+          fi
           
       - name: Commit and push if changed
         run: |

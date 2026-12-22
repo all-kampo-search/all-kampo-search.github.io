@@ -36,3 +36,4 @@ scripts/fix*.js
 scripts/refetch*.js
 scripts/search*.js
 scripts/node_modules/
+scripts/.kegg_cache/
