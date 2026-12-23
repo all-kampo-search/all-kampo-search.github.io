@@ -240786,7 +240786,7 @@ const kampoData = {
   "changes": {
     "added": [],
     "deleted": [],
-    "lastUpdated": "2026-12-22T22:58:59.892Z"
+    "lastUpdated": "2026-12-23T22:53:57.326Z"
   }
 };
 
