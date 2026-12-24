@@ -40,9 +40,9 @@ const STATE = {
 
 // 対象会社定義（日漢協加盟社＋イスクラ産業）
 const COMPANIES = [
+  { id: 'kotaro', name: '小太郎漢方', badgeClass: 'badge-kotaro' },
   { id: 'tsumura', name: 'ツムラ', badgeClass: 'badge-tsumura' },
   { id: 'kracie', name: 'クラシエ', badgeClass: 'badge-kracie' },
-  { id: 'kotaro', name: '小太郎漢方', badgeClass: 'badge-kotaro' },
   { id: 'iskra', name: 'イスクラ産業', badgeClass: 'badge-iskra' },
   { id: 'uchida', name: 'ウチダ和漢薬', badgeClass: 'badge-uchida' },
   { id: 'osugi', name: '大杉製薬', badgeClass: 'badge-osugi' },
@@ -1984,18 +1984,23 @@ function renderComparePageContent() {
     titleText = `「${formula}」各社製剤 配合量・成分比較`;
   }
 
-  // 比較対象から利用可能な会社と剤形を抽出
+  // 比較対象から利用可能な会社と剤形を抽出（会社はCOMPANIES定義順＝小太郎漢方を最上位に統一）
+  const companyOrderMap = new Map(COMPANIES.map((c, i) => [c.id, i]));
+  const getCompanyRank = (id) => (companyOrderMap.has(id) ? companyOrderMap.get(id) : 999);
+
   const availableCompanies = [];
   const availableDosageForms = [];
   allMatched.forEach(it => {
     if (!availableCompanies.find(c => c.id === it.company)) {
-      availableCompanies.push({ id: it.company, name: it.companyName });
+      const def = COMPANIES.find(c => c.id === it.company);
+      availableCompanies.push({ id: it.company, name: def ? def.name : it.companyName });
     }
     const form = it.dosageForm || 'その他';
     if (!availableDosageForms.includes(form)) {
       availableDosageForms.push(form);
     }
   });
+  availableCompanies.sort((a, b) => getCompanyRank(a.id) - getCompanyRank(b.id));
 
   // フィルタリング
   const filtered = allMatched.filter(it => {
@@ -2004,6 +2009,16 @@ function renderComparePageContent() {
     if (STATE.compareSelectedDosageForms.size > 0 && !STATE.compareSelectedDosageForms.has(it.dosageForm || 'その他')) return false;
     return true;
   });
+
+  // 通常比較時はCOMPANIES順（小太郎漢方を先頭）→ 医療用/一般用 → 商品名順で整列（カスタム比較は選択順を尊重）
+  if (!isCustomMode) {
+    filtered.sort((a, b) => {
+      const rDiff = getCompanyRank(a.company) - getCompanyRank(b.company);
+      if (rDiff !== 0) return rDiff;
+      if (a.type !== b.type) return a.type === 'medical' ? -1 : 1;
+      return (a.sortKey || a.name || '').localeCompare(b.sortKey || b.name || '', 'ja');
+    });
+  }
 
   const allHerbNames = new Set();
   filtered.forEach(it => {
